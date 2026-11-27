@@ -128,7 +128,8 @@ function localApi(path,method,body){
  throw new Error('المسار غير موجود: '+method+' '+path);
 }
 // تحميل البيانات مع مهلة 5 ثوانٍ — لا يوقف عرض الواجهة أبداً؛ عند فشل الشبكة يتحول التطبيق تلقائياً للوضع المحلي (localStorage على هذا الجهاز فقط) مع لافتة واضحة.
-async function load(){if(LOCAL){S=localLoad();LOAD_STATE='ready';render();return;}LOAD_STATE='loading';LOAD_ERR='';render();try{S=await api('/api/state','GET',undefined,5000);LOAD_STATE='ready';}catch(e){LOAD_ERR=e.message||'تعذر تحميل البيانات';LOAD_STATE='error';}render();}
+let LOAD_SEQ=0;
+async function load(){if(LOCAL){S=localLoad();LOAD_STATE='ready';render();return;}const seq=++LOAD_SEQ;LOAD_STATE='loading';LOAD_ERR='';render();const timeout=new Promise((_,rej)=>setTimeout(()=>{const e=new Error('انتهت مهلة تحميل البيانات (5 ثوانٍ) — تم التحويل للوضع المحلي');e.isNetwork=true;rej(e);},5000));try{S=await Promise.race([api('/api/state','GET',undefined,5000),timeout]);if(seq!==LOAD_SEQ)return;LOAD_STATE='ready';}catch(e){if(seq!==LOAD_SEQ)return;enterLocalMode();LOAD_STATE='ready';LOAD_ERR='';}render();}
 function loadNotice(){if(LOAD_STATE==='error')return `<div class="warn">⚠️ تعذر تحميل البيانات: ${esc(LOAD_ERR)}<br><button class="btn" onclick="load()">🔄 إعادة المحاولة</button></div>`;if(LOAD_STATE==='loading')return `<p><small>جارٍ تحميل البيانات… إذا تأخرت أكثر من بضع ثوانٍ، اضغط <button class="btn ghost" onclick="load()">إعادة المحاولة</button></small></p>`;return '';}
 function memberName(id){const m=S.members.find(x=>x.id===id);return m?m.name:id;}
 function paidMonths(mid,y){return S.payments.filter(p=>p.memberId===mid&&p.year===y).map(p=>p.month);}
