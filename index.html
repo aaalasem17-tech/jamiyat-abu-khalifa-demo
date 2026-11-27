@@ -168,8 +168,8 @@ const API_BASE = ''; // لا خادم قديم — لا اتصال بـ Vercel �
 // Project URL من: Supabase Dashboard ← Settings ← API ← Project URL
 // anon public key من: Supabase Dashboard ← Settings ← API ← anon public
 // اتركهما فارغتين ('') فيبقى التطبيق محلياً (localStorage) كما كان.
-const SUPABASE_URL = '';
-const SUPABASE_ANON_KEY = '';
+const SUPABASE_URL = 'https://klsaloxdakjrhooxizag.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtsc2Fsb3hkYWtqcmhvb3hpemFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDg2NzYsImV4cCI6MjExMTM4NDY3Nn0.dAxH0dE-ULhwA5btV7rlmao_WjOwdXAW_KwOx8mQVAw';
 const SB_CONFIGURED = !!(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_URL.indexOf('supabase.co') !== -1);
 let SHARED_MODE = false; // true عندما تكون البيانات الحالية من Supabase المشتركة (نفس البيانات على الهاتف والكمبيوتر).
 function sbHeaders(){return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=representation'};}
