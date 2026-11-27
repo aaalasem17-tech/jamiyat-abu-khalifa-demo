@@ -49,7 +49,7 @@ const isP=()=>USER&&(USER.role==='president');
 const isTP=()=>isT()||isP();
 const fmt=n=>Number(n||0).toLocaleString('en')+' د.أ';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const API_BASE = location.hostname.endsWith('github.io') ? 'https://jamiyat-abu-khalifa-demo.vercel.app' : '';
+const API_BASE = ''; // لا خادم — وضع محلي مباشر على GitHub Pages (localStorage على هذا الجهاز فقط)؛ لا اتصال بـ Vercel إطلاقاً.
 let LOCAL=false;
 const LOCAL_KEY='jamiyat-local-state-v1';
 function localBanner(){return `<div class="warn" style="background:#ffe0e0;border-color:#e57373">⚠️ <b>وضع تجريبي محلي</b> — البيانات على هذا الجهاز فقط، ولا تظهر للأعضاء الآخرين — للإنتاج يلزم خادم مشترك.</div>`;}
@@ -94,6 +94,7 @@ function localExport(fmt){const d=localLoad();if(fmt==='json'){downloadBlob(new 
 function exportBtn(fmt,label){if(LOCAL)return `<button class="btn" onclick="localExport('${fmt}')">${label}</button>`;return `<a class="btn" href="${API_BASE}/api/export?format=${fmt}">${label}</a>`;}
 async function apiRaw(path,method='GET',body,timeoutMs=10000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeoutMs);try{let r;try{r=await fetch(API_BASE+path,{method,headers:{'Content-Type':'application/json','X-User-Phone':USER?USER.phone:''},body:method==='GET'?undefined:JSON.stringify(body||{}),signal:c.signal});}catch(fe){const ne=new Error('تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً');ne.isNetwork=true;ne.cause=fe;throw ne;}let j={};try{j=await r.json()}catch(e){}if(!r.ok){const se=new Error(j.error||('خطأ '+r.status));se.isServer=true;throw se;}return j;}catch(e){if(e.isServer===true)throw e;if(e.name==='AbortError'||e.isNetwork===true){const ne=new Error('تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً');ne.isNetwork=true;throw ne;}throw e;}finally{clearTimeout(t);}}
 async function api(path,method='GET',body,timeoutMs=10000){
+ if(!API_BASE){enterLocalMode();return localApi(path,method,body);} // لا خادم: كل الطلبات محلية مباشرة، بدون انتظار شبكة.
  if(LOCAL) return localApi(path,method,body);
  try{return await apiRaw(path,method,body,timeoutMs);}
  catch(e){if(isServerError(e)) throw e; enterLocalMode(); return localApi(path,method,body);}
@@ -129,7 +130,8 @@ function localApi(path,method,body){
 }
 // تحميل البيانات مع مهلة 5 ثوانٍ — لا يوقف عرض الواجهة أبداً؛ عند فشل الشبكة يتحول التطبيق تلقائياً للوضع المحلي (localStorage على هذا الجهاز فقط) مع لافتة واضحة.
 let LOAD_SEQ=0;
-async function load(){if(LOCAL){S=localLoad();LOAD_STATE='ready';render();return;}const seq=++LOAD_SEQ;LOAD_STATE='loading';LOAD_ERR='';render();const timeout=new Promise((_,rej)=>setTimeout(()=>{const e=new Error('انتهت مهلة تحميل البيانات (5 ثوانٍ) — تم التحويل للوضع المحلي');e.isNetwork=true;rej(e);},5000));try{S=await Promise.race([api('/api/state','GET',undefined,5000),timeout]);if(seq!==LOAD_SEQ)return;LOAD_STATE='ready';}catch(e){if(seq!==LOAD_SEQ)return;enterLocalMode();LOAD_STATE='ready';LOAD_ERR='';}render();}
+async function load(){if(!API_BASE){enterLocalMode();LOAD_STATE='ready';render();return;} // لا خادم: تحميل محلي فوري، بدون انتظار.
+if(LOCAL){S=localLoad();LOAD_STATE='ready';render();return;}const seq=++LOAD_SEQ;LOAD_STATE='loading';LOAD_ERR='';render();const timeout=new Promise((_,rej)=>setTimeout(()=>{const e=new Error('انتهت مهلة تحميل البيانات (5 ثوانٍ) — تم التحويل للوضع المحلي');e.isNetwork=true;rej(e);},5000));try{S=await Promise.race([api('/api/state','GET',undefined,5000),timeout]);if(seq!==LOAD_SEQ)return;LOAD_STATE='ready';}catch(e){if(seq!==LOAD_SEQ)return;enterLocalMode();LOAD_STATE='ready';LOAD_ERR='';}render();}
 function loadNotice(){if(LOAD_STATE==='error')return `<div class="warn">⚠️ تعذر تحميل البيانات: ${esc(LOAD_ERR)}<br><button class="btn" onclick="load()">🔄 إعادة المحاولة</button></div>`;if(LOAD_STATE==='loading')return `<p><small>جارٍ تحميل البيانات… إذا تأخرت أكثر من بضع ثوانٍ، اضغط <button class="btn ghost" onclick="load()">إعادة المحاولة</button></small></p>`;return '';}
 function memberName(id){const m=S.members.find(x=>x.id===id);return m?m.name:id;}
 function paidMonths(mid,y){return S.payments.filter(p=>p.memberId===mid&&p.year===y).map(p=>p.month);}
@@ -152,7 +154,6 @@ function render(){
    return;
  }
  if(!USER){app.innerHTML=(LOCAL?localBanner():'')+loginHTML();return;}
- if(S.demo) app.insertAdjacentHTML?.(0,'');
  let h='';
  if(LOCAL) h+=localBanner();
  if(S.demo) h+=`<div class="warn demo">⚠️ <b>بيانات تجريبية للاختبار فقط</b> — احذفها من الإعدادات قبل الاستخدام الحقيقي. أمين الصندوق التجريبي: 0790000001 / PIN 1234. الرئيس: 0790000002 / PIN 1234.</div>`;
