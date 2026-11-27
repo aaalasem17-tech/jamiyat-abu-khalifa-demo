@@ -12,11 +12,19 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet"></noscript>
 <style>
 *{box-sizing:border-box} html,body{overflow-x:clip} @supports not (overflow:clip){html,body{overflow-x:hidden}} body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;font-weight:300;margin:0;background:#f3f5f2;color:#1a2b20;overflow-x:hidden}
-header{background:#0f5132;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10;width:100%}
+header{background:#0f5132;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:60;width:100%}
 header h1{margin:0;font-size:19px} header p{margin:2px 0 0;font-size:12px;opacity:.85}
-nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:58px;z-index:9;width:100%;overflow-x:hidden}
-nav button{border:1px solid #0f5132;background:#fff;color:#0f5132;border-radius:20px;padding:7px 13px;font-family:inherit;font-size:14px;cursor:pointer}
-nav button.on{background:#0f5132;color:#fff}
+nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:58px;z-index:50;width:100%}
+.nav-current{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;color:#0f5132}
+.nav-current svg{flex:none}
+.menu-btn{border:1px solid #0f5132;background:#fff;color:#0f5132;border-radius:20px;padding:7px 14px;font-family:inherit;font-size:14px;cursor:pointer}
+#menu-backdrop{position:fixed;inset:0;z-index:30;display:none;background:rgba(0,0,0,.22);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#menu-backdrop.show{display:block}
+.menu{position:absolute;top:calc(100% + 6px);left:8px;width:210px;max-width:56vw;z-index:20;background:#fff;border:1px solid #e3e3e3;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.14);padding:6px;max-height:60vh;overflow-y:auto;display:flex;flex-direction:column}
+.menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#1a2b20;text-align:right;padding:10px 12px;border-radius:8px;font-family:inherit;font-size:15px;cursor:pointer;width:100%;white-space:nowrap}
+.menu button svg{flex:none}
+.menu button:hover{background:#f2f7f2}
+.menu button.on{background:#e6f2e6;color:#0f5132;font-weight:600}
 main{max-width:1000px;width:100%;margin:0 auto;padding:14px}
 .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001;overflow-x:auto}
 h2{margin:0 0 10px;font-size:18px} h3{margin:12px 0 6px;font-size:16px}
@@ -40,9 +48,10 @@ small{color:#666}.warn{background:#fff3cd;border:1px solid #ffe08a;border-radius
 <body>
 <header><h1>🌿 جمعية أبناء وأحفاد أبو خليفة</h1><p>اشتراك شهري 5 د.أ من كانون الثاني 2027 — الاستحقاق يوم 30 من كل شهر — كاش أو كليك</p></header>
 <nav id="tabs"></nav>
+<div id="menu-backdrop" onclick="MENU_OPEN=false;render()"></div>
 <main id="app"><p>جارٍ فتح التطبيق… إذا بقيت هذه الرسالة، حدّث الصفحة.</p></main>
 <script>
-let S=null, USER=null, TAB='dash', YEAR=2027, LOAD_ERR='', LOAD_STATE='loading';
+let S=null, USER=null, TAB='dash', MENU_OPEN=false, YEAR=2027, LOAD_ERR='', LOAD_STATE='loading';
 const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
 const isT=()=>USER&&(USER.role==='treasurer');
 const isP=()=>USER&&(USER.role==='president');
@@ -141,11 +150,31 @@ function reminderMsg(m,y,mo){const arrears=[];for(let mm=1;mm<=12;mm++){if(statu
 </script>
 
 <script>
-const TABS=[['dash','🏠 لوحة التحكم'],['members','👥 الأعضاء'],['subs','💳 الاشتراكات'],['exp','🧾 المصروفات'],['aid','🤲 صندوق المساعدات'],['meet','📋 الاجتماعات'],['rep','📊 التقارير'],['arch','🗄️ الأرشيف'],['set','⚙️ الإعدادات والتسليم']];
+const SVG=(inner)=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f5132" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICONS={
+dash:SVG('<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'),
+members:SVG('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+subs:SVG('<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>'),
+exp:SVG('<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>'),
+aid:SVG('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+meet:SVG('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>'),
+rep:SVG('<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>'),
+arch:SVG('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
+set:SVG('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>')};
+const TABS=[['dash','لوحة التحكم'],['members','الأعضاء'],['subs','الاشتراكات'],['exp','المصروفات'],['aid','صندوق المساعدات'],['meet','الاجتماعات'],['rep','التقارير'],['arch','الأرشيف'],['set','الإعدادات والتسليم']];
 function render(){
  const nav=document.getElementById('tabs');
  // التبويبات تظهر فقط بعد تسجيل الدخول — قبل الدخول تظهر الترويسة وشاشة الدخول فقط.
- nav.innerHTML=USER?TABS.map(([k,l])=>`<button class="${TAB===k?'on':''}" onclick="TAB='${k}';render()">${l}</button>`).join(''):'';
+ // شريط تنقل واحد: اسم القسم الحالي + زر قائمة منسدلة (نص فقط، بدون إيموجي).
+ if(!USER){nav.innerHTML='';}
+ else{
+  const curKey=(TABS.find(([k])=>k===TAB)||TABS[0])[0];
+  const cur=(TABS.find(([k])=>k===TAB)||TABS[0])[1];
+  nav.innerHTML=`<span class="nav-current">${ICONS[curKey]}<span>${cur}</span></span><button class="menu-btn" onclick="MENU_OPEN=!MENU_OPEN;render()">☰ القائمة</button>`
+   +(MENU_OPEN?`<div class="menu">${TABS.map(([k,l])=>`<button class="${TAB===k?'on':''}" onclick="TAB='${k}';MENU_OPEN=false;render()">${ICONS[k]}<span>${l}</span></button>`).join('')}</div>`:'');
+ }
+ // الغطاء الخلفي المموّه: عنصر مستقل في body (خارج سياق nav) حتى يعمل blur على المحتوى فعلاً؛ الترويسة وشريط التنقل فوقه.
+ document.getElementById('menu-backdrop').classList.toggle('show', !!(USER&&MENU_OPEN));
  const app=document.getElementById('app');
  // الواجهة تُعرض فوراً قبل وصول البيانات — لا انتظار لـ /api/state.
  if(!S){
@@ -157,7 +186,7 @@ function render(){
  let h='';
  if(LOCAL) h+=localBanner();
  if(S.demo) h+=`<div class="warn demo">⚠️ <b>بيانات تجريبية للاختبار فقط</b> — احذفها من الإعدادات قبل الاستخدام الحقيقي. أمين الصندوق التجريبي: 0790000001 / PIN 1234. الرئيس: 0790000002 / PIN 1234.</div>`;
- h+=`<div class="card"><b>مرحباً ${esc(USER.name)}</b> — ${USER.role==='treasurer'?'أمين الصندوق':USER.role==='president'?'رئيس الجمعية':'عضو'} — ${esc(USER.phone)} <button class="btn ghost no-print" onclick="USER=null;localStorage.removeItem('jamiyat-user');render()">تسجيل الخروج</button> ${S.mode==='demo-memory'?'<small>وضع تجريبي (الذاكرة — البيانات لا تُحفظ)</small>':S.mode==='local'?'<small>وضع محلي — محفوظ على هذا الجهاز فقط</small>':''}</div>`;
+ h+=`<div class="card"><b>مرحباً ${esc(USER.name)}</b> — ${USER.role==='treasurer'?'أمين الصندوق':USER.role==='president'?'رئيس الجمعية':'عضو'} — ${esc(USER.phone)} <button class="btn ghost no-print" onclick="USER=null;MENU_OPEN=false;localStorage.removeItem('jamiyat-user');render()">تسجيل الخروج</button> ${S.mode==='demo-memory'?'<small>وضع تجريبي (الذاكرة — البيانات لا تُحفظ)</small>':S.mode==='local'?'<small>وضع محلي — محفوظ على هذا الجهاز فقط</small>':''}</div>`;
  if(TAB==='dash') h+=dashHTML();
  if(TAB==='members') h+=membersHTML();
  if(TAB==='subs') h+=subsHTML();
