@@ -87,15 +87,16 @@ function localNow(){return new Date().toISOString();}
 function localAudit(d,by,action){d.audit.unshift({id:localUid(),at:localNow(),by,action});d.audit=d.audit.slice(0,200);}
 function localPublic(d){const c=JSON.parse(JSON.stringify(d));c.members.forEach(m=>{delete m.pin;});return c;}
 function enterLocalMode(){if(!LOCAL){LOCAL=true;S=localLoad();LOAD_STATE='ready';}}
-function isNetworkError(e){return e&&(e.name==='AbortError'||/انتهت مهلة|Failed to fetch|NetworkError|Load failed|Network request failed|timed out/i.test(e.message||''));}
+function isNetworkError(e){return e&&(e.isNetwork===true||e.name==='AbortError'||e.name==='TypeError'||/انتهت مهلة|تعذر الاتصال|did not match the expected pattern|Failed to fetch|NetworkError|Load failed|Network request failed|timed out|AbortError|fetch/i.test(e.message||''));}
+function isServerError(e){return !!(e&&e.isServer===true);}
 function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function localExport(fmt){const d=localLoad();if(fmt==='json'){downloadBlob(new Blob([JSON.stringify(localPublic(d),null,2)],{type:'application/json'}),'jamiyat-backup.json');return;}const rows=[['النوع','العضو','السنة','الشهر','المبلغ','الطريقة','المرجع','التاريخ']];d.payments.forEach(p=>{const m=d.members.find(x=>x.id===p.memberId);rows.push(['دفعة',m?m.name:p.memberId,p.year,p.month,p.amount,p.method,p.ref||'',p.date]);});d.expenses.forEach(e=>rows.push(['مصروف',e.title,'','',e.amount,e.method||'',e.category,e.date]));const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),'jamiyat-export.csv');}
 function exportBtn(fmt,label){if(LOCAL)return `<button class="btn" onclick="localExport('${fmt}')">${label}</button>`;return `<a class="btn" href="${API_BASE}/api/export?format=${fmt}">${label}</a>`;}
-async function apiRaw(path,method='GET',body,timeoutMs=10000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeoutMs);try{const r=await fetch(API_BASE+path,{method,headers:{'Content-Type':'application/json','X-User-Phone':USER?USER.phone:''},body:method==='GET'?undefined:JSON.stringify(body||{}),signal:c.signal});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('خطأ '+r.status));return j;}catch(e){if(e.name==='AbortError')throw new Error('انتهت مهلة الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً');throw e;}finally{clearTimeout(t);}}
+async function apiRaw(path,method='GET',body,timeoutMs=10000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeoutMs);try{let r;try{r=await fetch(API_BASE+path,{method,headers:{'Content-Type':'application/json','X-User-Phone':USER?USER.phone:''},body:method==='GET'?undefined:JSON.stringify(body||{}),signal:c.signal});}catch(fe){const ne=new Error('تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً');ne.isNetwork=true;ne.cause=fe;throw ne;}let j={};try{j=await r.json()}catch(e){}if(!r.ok){const se=new Error(j.error||('خطأ '+r.status));se.isServer=true;throw se;}return j;}catch(e){if(e.isServer===true)throw e;if(e.name==='AbortError'||e.isNetwork===true){const ne=new Error('تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً');ne.isNetwork=true;throw ne;}throw e;}finally{clearTimeout(t);}}
 async function api(path,method='GET',body,timeoutMs=10000){
  if(LOCAL) return localApi(path,method,body);
  try{return await apiRaw(path,method,body,timeoutMs);}
- catch(e){if(!isNetworkError(e)) throw e; enterLocalMode(); return localApi(path,method,body);}
+ catch(e){if(isServerError(e)) throw e; enterLocalMode(); return localApi(path,method,body);}
 }
 function localApi(path,method,body){
  const d=localLoad(); const norm=p=>String(p||'').replace(/[^0-9]/g,'');
@@ -140,7 +141,8 @@ function reminderMsg(m,y,mo){const arrears=[];for(let mm=1;mm<=12;mm++){if(statu
 const TABS=[['dash','🏠 لوحة التحكم'],['members','👥 الأعضاء'],['subs','💳 الاشتراكات'],['exp','🧾 المصروفات'],['aid','🤲 صندوق المساعدات'],['meet','📋 الاجتماعات'],['rep','📊 التقارير'],['arch','🗄️ الأرشيف'],['set','⚙️ الإعدادات والتسليم']];
 function render(){
  const nav=document.getElementById('tabs');
- nav.innerHTML=TABS.map(([k,l])=>`<button class="${TAB===k?'on':''}" onclick="TAB='${k}';render()">${l}</button>`).join('');
+ // التبويبات تظهر فقط بعد تسجيل الدخول — قبل الدخول تظهر الترويسة وشاشة الدخول فقط.
+ nav.innerHTML=USER?TABS.map(([k,l])=>`<button class="${TAB===k?'on':''}" onclick="TAB='${k}';render()">${l}</button>`).join(''):'';
  const app=document.getElementById('app');
  // الواجهة تُعرض فوراً قبل وصول البيانات — لا انتظار لـ /api/state.
  if(!S){
